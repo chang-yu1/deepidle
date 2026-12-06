@@ -1,0 +1,1574 @@
+/* ==========================================================================
+   DeepIdle FX Layer v2 — 视觉增强层（叠加在 styles.css 之上，不改动业务逻辑）
+   ========================================================================== */
+
+:root {
+  --fx-glow: color-mix(in srgb, var(--accent) 55%, transparent);
+  --fx-glow-soft: color-mix(in srgb, var(--accent) 18%, transparent);
+  --fx-accent-2: color-mix(in srgb, var(--accent) 60%, #38bdf8);
+  --fx-accent-3: color-mix(in srgb, var(--accent) 55%, #a78bfa);
+  --fx-ease: cubic-bezier(.22, 1, .36, 1);
+  --mx: 50%;
+  --my: 40%;
+}
+html[data-brand="gpt"]    { --fx-accent-2: color-mix(in srgb, var(--accent) 60%, #22d3ee); --fx-accent-3: color-mix(in srgb, var(--accent) 60%, #a3e635); }
+html[data-brand="claude"] { --fx-accent-2: color-mix(in srgb, var(--accent) 60%, #f59e0b); --fx-accent-3: color-mix(in srgb, var(--accent) 60%, #f472b6); }
+
+/* ---------- 1. 背景：粒子画布 + 鼠标聚光 + 噪点 ---------- */
+#fx-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: .9;
+  transition: opacity .6s ease;
+}
+body.in-workspace #fx-canvas { opacity: .28; }
+
+.ambient-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(600px circle at var(--mx) var(--my), var(--fx-glow-soft), transparent 60%);
+  transition: background .1s;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
+  opacity: .035;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
+}
+html[data-theme="dark"] body::before { opacity: .06; }
+
+.aurora { filter: blur(110px); animation-duration: 22s; }
+html[data-theme="dark"] .aurora { opacity: 1; mix-blend-mode: screen; }
+
+.orbit-field { animation: orbitSpin 120s linear infinite; }
+.orbit-field i::before { animation: orbitDot 3s ease-in-out infinite; }
+@keyframes orbitSpin { to { transform: translate(-50%, -50%) rotate(342deg); } }
+@keyframes orbitDot { 50% { box-shadow: 0 0 26px 6px var(--accent); } }
+
+/* ---------- 2. 入口页 Hero ---------- */
+.landing-header {
+  backdrop-filter: blur(18px) saturate(1.4);
+  border-bottom-color: color-mix(in srgb, var(--border) 60%, transparent);
+}
+.brand-icon {
+  position: relative;
+  box-shadow: 0 0 0 1px var(--border-strong), 0 8px 24px -8px var(--fx-glow);
+}
+.brand-icon::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  background: conic-gradient(from var(--fx-angle, 0deg), transparent 0 70%, var(--accent) 85%, transparent);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+          mask-composite: exclude;
+  padding: 1px;
+  animation: fxSpin 4s linear infinite;
+}
+@property --fx-angle { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+@keyframes fxSpin { to { --fx-angle: 360deg; } }
+
+.announcement-pill {
+  position: relative;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--bg-surface-solid) 70%, transparent);
+  border-color: var(--border-strong);
+  box-shadow: 0 6px 24px -10px var(--fx-glow);
+}
+.announcement-pill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--accent) 22%, transparent) 50%, transparent 70%);
+  transform: translateX(-100%);
+  animation: pillSweep 4.5s var(--fx-ease) infinite;
+}
+@keyframes pillSweep { 60%, 100% { transform: translateX(100%); } }
+.announcement-pill .sparkle { display: inline-block; animation: sparkleSpin 6s linear infinite; }
+@keyframes sparkleSpin { to { transform: rotate(360deg); } }
+
+.landing-hero {
+  background: linear-gradient(108deg,
+    var(--text-primary) 0%,
+    var(--text-primary) 26%,
+    var(--accent) 52%,
+    var(--fx-accent-2) 68%,
+    var(--text-primary) 95%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+          background-clip: text;
+  color: transparent;
+  animation: heroSheen 10s ease-in-out infinite, heroReveal .75s var(--fx-ease) both;
+  filter: drop-shadow(0 12px 34px var(--fx-glow-soft));
+}
+.landing-hero.hero-swap {
+  animation: heroSheen 10s ease-in-out infinite, heroReveal .55s var(--fx-ease) both;
+}
+@keyframes heroSheen {
+  0%, 100% { background-position: 85% 0; }
+  50% { background-position: 15% 0; }
+}
+@keyframes heroReveal {
+  from { opacity: 0; transform: translateY(14px) scale(.985); filter: blur(8px) drop-shadow(0 12px 34px var(--fx-glow-soft)); }
+  to   { opacity: 1; transform: none; filter: drop-shadow(0 12px 34px var(--fx-glow-soft)); }
+}
+
+/* Brand model badge & segmented brand dots */
+.brand-model-badge {
+  font-size: 11px;
+  font-weight: 650;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid var(--border-strong);
+  letter-spacing: .01em;
+  white-space: nowrap;
+}
+.seg-btn[data-set-brand] {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.seg-btn[data-set-brand]::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  transition: transform .25s var(--fx-ease), background .25s;
+}
+.seg-btn[data-set-brand="deepseek"]::before { background: #4d6bfe; }
+.seg-btn[data-set-brand="gpt"]::before      { background: #10a37f; }
+.seg-btn[data-set-brand="claude"]::before   { background: #d97757; }
+.seg-btn[data-set-brand].active::before     { background: currentColor; transform: scale(1.15); }
+
+/* Brand-specific architectural personality */
+html[data-brand="gpt"] .landing-composer,
+html[data-brand="gpt"] .ws-composer { border-radius: 26px; }
+html[data-brand="gpt"] .quick-chip  { border-radius: 18px; }
+html[data-brand="claude"] .landing-hero { font-weight: 700; letter-spacing: -.01em; }
+html[data-brand="claude"] .landing-composer,
+html[data-brand="claude"] .ws-composer { border-radius: 18px; }
+html[data-theme="light"] .landing-composer,
+html[data-theme="light"] .quick-chip,
+html[data-theme="light"] .hud-card {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.78), var(--shadow-card);
+}
+html[data-theme="dark"] .landing-composer,
+html[data-theme="dark"] .quick-chip,
+html[data-theme="dark"] .hud-card {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08), var(--shadow-card);
+}
+
+/* 入场编排 */
+#landing-view.active .announcement-pill,
+#landing-view.active .landing-description,
+#landing-view.active .landing-composer,
+#landing-view.active .scenario-picker,
+#landing-view.active .landing-footer {
+  animation: riseIn .9s var(--fx-ease) both;
+}
+#landing-view.active .announcement-pill  { animation-delay: .05s; }
+#landing-view.active .landing-description { animation-delay: .45s; }
+#landing-view.active .landing-composer    { animation-delay: .6s; }
+#landing-view.active .scenario-picker     { animation-delay: .78s; }
+#landing-view.active .landing-footer      { animation-delay: .95s; }
+@keyframes riseIn { from { opacity: 0; transform: translateY(18px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+
+/* ---------- 3. 输入框：流光描边 ---------- */
+.composer-card { position: relative; isolation: isolate; }
+.composer-card::before {
+  content: "";
+  position: absolute;
+  inset: -1.5px;
+  z-index: -1;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: conic-gradient(from var(--fx-angle), var(--accent), var(--fx-accent-2), var(--fx-accent-3), transparent 60%, var(--accent));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+          mask-composite: exclude;
+  opacity: .35;
+  animation: fxSpin 6s linear infinite;
+  transition: opacity .4s ease;
+}
+.composer-card:focus-within::before,
+.composer-card.is-typing::before { opacity: 1; animation-duration: 2.6s; }
+.composer-card::after {
+  content: "";
+  position: absolute;
+  inset: 18px 10% -30px;
+  z-index: -2;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--fx-glow), transparent);
+  filter: blur(30px);
+  opacity: .35;
+  transition: opacity .4s ease;
+}
+.composer-card:focus-within::after { opacity: .7; }
+.composer-card:focus-within { box-shadow: var(--shadow-card); border-color: transparent; }
+
+.landing-composer {
+  background: color-mix(in srgb, var(--bg-surface-solid) 78%, transparent);
+  backdrop-filter: blur(24px) saturate(1.5);
+}
+
+.mode-chip { transition: all .3s var(--fx-ease); }
+.mode-chip.active { box-shadow: inset 0 0 0 1px var(--border-strong), 0 4px 14px -6px var(--fx-glow); }
+.mode-chip.active svg { animation: chipPulse 2.4s ease-in-out infinite; }
+@keyframes chipPulse { 50% { transform: scale(1.15); } }
+
+.send-btn, #landing-send {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, var(--accent), var(--fx-accent-2)) !important;
+  box-shadow: 0 8px 24px -8px var(--fx-glow), inset 0 1px 0 rgba(255,255,255,.25);
+  transition: transform .25s var(--fx-ease), box-shadow .25s var(--fx-ease), opacity .2s;
+}
+.send-btn:hover:not(:disabled), #landing-send:hover {
+  transform: translateY(-2px) scale(1.03);
+  box-shadow: 0 14px 34px -8px var(--fx-glow), inset 0 1px 0 rgba(255,255,255,.3);
+}
+.send-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 35%, rgba(255,255,255,.45) 50%, transparent 65%);
+  transform: translateX(-120%);
+  transition: transform .7s var(--fx-ease);
+}
+.send-btn:hover:not(:disabled)::after { transform: translateX(120%); }
+.fx-ripple {
+  position: absolute;
+  border-radius: 50%;
+  transform: scale(0);
+  background: rgba(255,255,255,.5);
+  animation: ripple .6s ease-out forwards;
+  pointer-events: none;
+}
+@keyframes ripple { to { transform: scale(4); opacity: 0; } }
+
+/* ---------- 4. 示例卡片：聚光 + 3D 倾斜 ---------- */
+.quick-prompts { perspective: 900px; gap: 12px; }
+.quick-chip {
+  position: relative;
+  overflow: hidden;
+  transform-style: preserve-3d;
+  background: color-mix(in srgb, var(--bg-surface-solid) 72%, transparent);
+  backdrop-filter: blur(16px);
+  transition: transform .35s var(--fx-ease), border-color .3s, box-shadow .35s var(--fx-ease);
+  animation: riseIn .38s var(--fx-ease) both;
+}
+.quick-chip:nth-child(1) { animation-delay: .02s; }
+.quick-chip:nth-child(2) { animation-delay: .06s; }
+.quick-chip:nth-child(3) { animation-delay: .10s; }
+.quick-chip:nth-child(4) { animation-delay: .14s; }
+.quick-chip::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(220px circle at var(--cx, 50%) var(--cy, 50%), var(--fx-glow-soft), transparent 70%);
+  opacity: 0;
+  transition: opacity .3s;
+}
+.quick-chip:hover::before { opacity: 1; }
+.quick-chip:hover {
+  border-color: var(--border-strong);
+  box-shadow: 0 20px 40px -18px var(--fx-glow);
+}
+.quick-chip > * { position: relative; }
+.quick-chip-icon {
+  transition: transform .4s var(--fx-ease), background .3s, color .3s;
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+.quick-chip:hover .quick-chip-icon {
+  transform: translateZ(20px) rotate(-8deg) scale(1.12);
+  background: linear-gradient(135deg, var(--accent), var(--fx-accent-2));
+  color: #fff;
+}
+
+/* ---------- 5. 转场：曲速光圈 ---------- */
+.fx-warp {
+  position: fixed;
+  z-index: 90;
+  pointer-events: none;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  transform: translate(-50%, -50%) scale(0);
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 70%, #fff) 0%, var(--accent) 35%, color-mix(in srgb, var(--accent) 30%, transparent) 60%, transparent 72%);
+  animation: warp .95s cubic-bezier(.7, 0, .2, 1) forwards;
+}
+@keyframes warp {
+  0%   { transform: translate(-50%, -50%) scale(0); opacity: 1; }
+  55%  { opacity: .95; }
+  100% { transform: translate(-50%, -50%) scale(110); opacity: 0; }
+}
+.fx-warp-lines {
+  position: fixed;
+  inset: 0;
+  z-index: 89;
+  pointer-events: none;
+  background: repeating-conic-gradient(from 0deg at var(--wx) var(--wy), transparent 0 3deg, color-mix(in srgb, var(--accent) 35%, transparent) 3deg 3.4deg);
+  -webkit-mask: radial-gradient(circle at var(--wx) var(--wy), transparent 5%, #000 30%, transparent 75%);
+          mask: radial-gradient(circle at var(--wx) var(--wy), transparent 5%, #000 30%, transparent 75%);
+  animation: warpLines .8s ease-out forwards;
+}
+@keyframes warpLines { from { opacity: 0; transform: scale(.6); } 30% { opacity: 1; } to { opacity: 0; transform: scale(1.6); } }
+
+#workspace-view.active .sidebar      { animation: slideR .7s var(--fx-ease) both .15s; }
+#workspace-view.active .ws-header    { animation: riseIn .7s var(--fx-ease) both .25s; }
+#workspace-view.active .ws-composer-wrap { animation: riseUp .8s var(--fx-ease) both .3s; }
+@keyframes slideR { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: none; } }
+@keyframes riseUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: none; } }
+
+/* ---------- 6. 工作区：玻璃质感 ---------- */
+.sidebar {
+  background: color-mix(in srgb, var(--bg-sidebar) 86%, transparent);
+  backdrop-filter: blur(20px);
+  position: relative;
+  z-index: 2;
+}
+.new-chat-btn {
+  position: relative;
+  overflow: hidden;
+  transition: all .3s var(--fx-ease);
+}
+.new-chat-btn:hover {
+  box-shadow: 0 10px 24px -12px var(--fx-glow);
+  transform: translateY(-1px);
+}
+.history-item { position: relative; transition: all .25s var(--fx-ease); }
+.history-item:hover { transform: translateX(3px); }
+.history-item.active {
+  background: linear-gradient(90deg, var(--accent-soft), transparent);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.workspace-center {
+  background:
+    radial-gradient(900px 400px at 50% -8%, var(--fx-glow-soft), transparent 70%),
+    radial-gradient(500px 300px at 100% 100%, color-mix(in srgb, var(--fx-accent-3) 10%, transparent), transparent 70%),
+    color-mix(in srgb, var(--bg-workspace) 24%, transparent);
+  position: relative;
+  z-index: 1;
+}
+body.is-running .workspace-center::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  z-index: 5;
+  background: linear-gradient(90deg, transparent, var(--accent), var(--fx-accent-2), transparent);
+  background-size: 50% 100%;
+  background-repeat: no-repeat;
+  animation: topScan 2.4s linear infinite;
+}
+@keyframes topScan { from { background-position: -50% 0; } to { background-position: 150% 0; } }
+
+.ws-header {
+  background: color-mix(in srgb, var(--bg-workspace) 70%, transparent);
+  backdrop-filter: blur(18px) saturate(1.4);
+  position: relative;
+  z-index: 3;
+}
+.live-status-pill.running {
+  box-shadow: 0 0 0 1px var(--border-strong), 0 0 20px -6px var(--fx-glow);
+}
+.live-status-pill.running .status-dot { box-shadow: 0 0 0 0 var(--accent); animation: dotRing 1.6s infinite; }
+@keyframes dotRing { 0% { box-shadow: 0 0 0 0 var(--fx-glow); } 100% { box-shadow: 0 0 0 8px transparent; } }
+
+/* 消息 */
+.chat-turn { animation: riseIn .6s var(--fx-ease) both; }
+.msg-user {
+  background: linear-gradient(135deg, var(--accent), var(--fx-accent-2));
+  color: #fff;
+  box-shadow: 0 12px 30px -14px var(--fx-glow);
+}
+html[data-theme="dark"][data-brand="gpt"] .msg-user,
+html[data-theme="dark"][data-brand="claude"] .msg-user { color: #0d0d0d; }
+
+.ai-avatar {
+  position: relative;
+  background: var(--bg-surface-solid);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  padding: 5px;
+}
+body.is-running .chat-turn:last-child .ai-avatar::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  background: conic-gradient(from var(--fx-angle), transparent 0 55%, var(--accent), var(--fx-accent-2));
+  -webkit-mask: radial-gradient(circle, transparent 62%, #000 64%);
+          mask: radial-gradient(circle, transparent 62%, #000 64%);
+  animation: fxSpin 1.4s linear infinite;
+}
+
+.thinking-box {
+  position: relative;
+  background: color-mix(in srgb, var(--bg-surface-solid) 70%, transparent);
+  backdrop-filter: blur(10px);
+  overflow: hidden;
+}
+body.is-running .chat-turn:last-child .thinking-box::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  animation: topScan 1.8s linear infinite;
+  background-size: 40% 100%;
+  background-repeat: no-repeat;
+}
+.thinking-content {
+  border-left: 2px solid transparent;
+  border-image: linear-gradient(var(--accent), var(--fx-accent-3), transparent) 1;
+}
+.thinking-header > span:last-child { transition: transform .3s var(--fx-ease); }
+.thinking-box.collapsed .thinking-header > span:last-child { transform: rotate(-90deg); }
+
+/* 子代理卡片 */
+.agent-card {
+  position: relative;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--bg-surface-solid) 82%, transparent);
+  backdrop-filter: blur(12px);
+  animation: agentIn .7s var(--fx-ease) both;
+  transition: border-color .4s, box-shadow .4s, opacity .4s;
+}
+@keyframes agentIn { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
+.agent-card::before {
+  content: "";
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 3px;
+  background: linear-gradient(var(--accent), var(--fx-accent-2));
+  opacity: .35;
+}
+.agent-card.active {
+  border-color: var(--border-strong);
+  box-shadow: 0 18px 40px -20px var(--fx-glow), 0 0 0 1px var(--fx-glow-soft);
+}
+.agent-card.active::before { opacity: 1; box-shadow: 0 0 14px var(--accent); }
+.agent-card.active::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(100deg, transparent 40%, var(--fx-glow-soft) 50%, transparent 60%);
+  background-size: 250% 100%;
+  animation: cardScan 2.8s linear infinite;
+}
+@keyframes cardScan { from { background-position: 150% 0; } to { background-position: -100% 0; } }
+.agent-card:not(.active) .agent-status-text { color: #10b981; }
+
+.agent-tag {
+  background: linear-gradient(135deg, var(--accent-soft), color-mix(in srgb, var(--fx-accent-2) 14%, transparent));
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+.agent-progress { height: 5px; }
+.agent-progress-fill {
+  position: relative;
+  background: linear-gradient(90deg, var(--accent), var(--fx-accent-2), var(--fx-accent-3));
+  box-shadow: 0 0 12px var(--fx-glow);
+}
+.agent-card.active .agent-progress-fill::after {
+  content: "";
+  position: absolute;
+  right: 0; top: 50%;
+  width: 8px; height: 8px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 10px 3px var(--accent);
+}
+
+/* 终端日志：仿 macOS 窗口 */
+.agent-logs {
+  position: relative;
+  padding-top: 30px !important;
+  border: 1px solid rgba(255,255,255,.06);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.04), 0 10px 30px -18px rgba(0,0,0,.6);
+  background:
+    linear-gradient(rgba(255,255,255,.035), rgba(255,255,255,.035)) top / 100% 22px no-repeat,
+    repeating-linear-gradient(transparent 0 2px, rgba(255,255,255,.012) 2px 3px),
+    var(--bg-code) !important;
+}
+.agent-logs::before {
+  content: "";
+  position: absolute;
+  top: 7px; left: 10px;
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: #ff5f57;
+  box-shadow: 13px 0 0 #febc2e, 26px 0 0 #28c840;
+}
+.agent-logs > div { animation: logIn .35s ease-out both; }
+@keyframes logIn { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
+.agent-card.active .agent-logs > div:last-child::after {
+  content: "▋";
+  margin-left: 4px;
+  color: var(--accent);
+  animation: caret 1s steps(1) infinite;
+}
+@keyframes caret { 50% { opacity: 0; } }
+.agent-logs .cmd { color: color-mix(in srgb, var(--accent) 50%, #7dd3fc); text-shadow: 0 0 8px color-mix(in srgb, var(--accent) 40%, transparent); }
+.agent-logs .ok  { color: #4ade80; }
+
+/* 审批卡片 */
+.approval-card {
+  position: relative;
+  animation: agentIn .6s var(--fx-ease) both, approvalGlow 2.2s ease-in-out infinite .6s;
+  backdrop-filter: blur(10px);
+}
+@keyframes approvalGlow {
+  50% { box-shadow: 0 0 0 4px rgba(245,158,11,.12), 0 16px 40px -18px rgba(245,158,11,.55); }
+}
+.approval-btn { transition: all .25s var(--fx-ease); }
+.approval-btn.primary {
+  background: linear-gradient(135deg, var(--accent), var(--fx-accent-2));
+  border-color: transparent;
+  box-shadow: 0 8px 20px -10px var(--fx-glow);
+}
+.approval-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 24px -12px var(--fx-glow); }
+
+/* 最终报告 */
+.final-report:not(.hidden) { animation: reportIn 1s var(--fx-ease) both; }
+@keyframes reportIn { from { opacity: 0; transform: translateY(16px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+.final-report h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.final-report h3::before {
+  content: "";
+  width: 4px;
+  height: 1em;
+  border-radius: 4px;
+  background: linear-gradient(var(--accent), var(--fx-accent-2));
+  box-shadow: 0 0 10px var(--fx-glow);
+}
+.final-report table {
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.final-report th, .final-report td { border: 0; border-bottom: 1px solid var(--border); }
+.final-report tr:last-child td { border-bottom: 0; }
+.final-report th { background: linear-gradient(90deg, var(--accent-soft), transparent); }
+.final-report tbody tr { transition: background .2s; }
+.final-report tbody tr:hover { background: var(--fx-glow-soft); }
+.final-report pre { border: 1px solid rgba(255,255,255,.06); box-shadow: 0 14px 30px -18px rgba(0,0,0,.6); }
+
+/* 底部输入区 */
+.ws-composer {
+  background: color-mix(in srgb, var(--bg-surface-solid) 80%, transparent);
+  backdrop-filter: blur(22px) saturate(1.4);
+}
+.running-banner {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(90deg, var(--accent-soft), color-mix(in srgb, var(--fx-accent-2) 10%, transparent));
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+.running-banner::after {
+  content: "";
+  position: absolute;
+  left: 0; bottom: 0;
+  height: 2px;
+  width: var(--run-pct, 0%);
+  background: linear-gradient(90deg, var(--accent), var(--fx-accent-2));
+  box-shadow: 0 0 10px var(--accent);
+  transition: width .4s linear;
+}
+.fx-wave {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 14px;
+  margin-left: 4px;
+}
+.fx-wave i {
+  width: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+  animation: wave 1s ease-in-out infinite;
+}
+.fx-wave i:nth-child(2) { animation-delay: .15s; }
+.fx-wave i:nth-child(3) { animation-delay: .3s; }
+.fx-wave i:nth-child(4) { animation-delay: .45s; }
+.fx-wave i:nth-child(5) { animation-delay: .6s; }
+@keyframes wave { 0%, 100% { height: 3px; } 50% { height: 14px; } }
+
+/* ---------- 7. HUD 面板 ---------- */
+.hud-panel {
+  background: color-mix(in srgb, var(--bg-sidebar) 82%, transparent);
+  backdrop-filter: blur(22px);
+  position: relative;
+  z-index: 2;
+}
+.hud-card {
+  flex-shrink: 0;
+  position: relative;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--bg-surface-solid) 82%, transparent);
+  transition: border-color .3s, box-shadow .3s;
+}
+.hud-card:hover { border-color: var(--border-strong); box-shadow: 0 14px 30px -18px var(--fx-glow); }
+
+.topology-svg {
+  background:
+    radial-gradient(circle at 50% 22%, var(--fx-glow-soft), transparent 60%),
+    linear-gradient(var(--border) 1px, transparent 1px) 0 0 / 16px 16px,
+    linear-gradient(90deg, var(--border) 1px, transparent 1px) 0 0 / 16px 16px,
+    var(--bg-workspace);
+}
+.topo-node circle { transition: all .5s var(--fx-ease); }
+#node-orchestrator circle {
+  fill: url(#fx-core-grad);
+  stroke: var(--fx-glow-soft);
+  stroke-width: 6;
+  filter: drop-shadow(0 0 8px var(--accent));
+}
+.topo-node.active circle { filter: drop-shadow(0 0 10px var(--accent)); }
+.topo-node.active:not(#node-orchestrator) circle { animation: nodePulse 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes nodePulse { 50% { stroke-width: 9; } }
+.topo-halo {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.topo-halo.on { animation: halo 1.8s ease-out infinite; }
+@keyframes halo { 0% { opacity: .8; transform: scale(1); } 100% { opacity: 0; transform: scale(2.4); } }
+.topo-packet { fill: #fff; filter: drop-shadow(0 0 4px var(--accent)) drop-shadow(0 0 8px var(--accent)); }
+
+.progress-track { height: 8px; position: relative; overflow: visible; }
+.progress-fill {
+  position: relative;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--accent), var(--fx-accent-2), var(--fx-accent-3));
+  background-size: 200% 100%;
+  animation: barFlow 3s linear infinite;
+  box-shadow: 0 0 14px var(--fx-glow);
+}
+@keyframes barFlow { to { background-position: -200% 0; } }
+.telemetry-grid > div {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.telemetry-grid strong {
+  display: block;
+  font-size: 16px;
+  margin-top: 2px;
+  background: linear-gradient(90deg, var(--text-primary), var(--accent));
+  -webkit-background-clip: text;
+          background-clip: text;
+  color: transparent;
+  font-variant-numeric: tabular-nums;
+}
+.speed-btn { transition: all .25s var(--fx-ease); }
+.speed-btn.active {
+  background: linear-gradient(135deg, var(--accent), var(--fx-accent-2));
+  box-shadow: 0 6px 16px -6px var(--fx-glow);
+  border-color: transparent;
+}
+
+.ach-item { transition: all .3s var(--fx-ease); }
+.ach-item.unlocked {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(110deg, var(--accent-soft), color-mix(in srgb, var(--fx-accent-3) 12%, transparent));
+}
+.ach-item.unlocked::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 40%, rgba(255,255,255,.35) 50%, transparent 60%);
+  background-size: 250% 100%;
+  animation: cardScan 4s linear infinite;
+  mix-blend-mode: overlay;
+}
+.ach-item:not(.unlocked) { filter: grayscale(1); }
+
+/* ---------- 8. 控件细节 ---------- */
+.segmented-control { position: relative; box-shadow: 0 6px 20px -12px var(--fx-glow); }
+.seg-btn.active {
+  background: linear-gradient(135deg, var(--accent), var(--fx-accent-2));
+  box-shadow: 0 4px 14px -4px var(--fx-glow);
+}
+.icon-pill { transition: all .3s var(--fx-ease); }
+.icon-pill:hover { box-shadow: 0 8px 20px -10px var(--fx-glow); }
+.icon-pill.active-state { box-shadow: 0 0 0 1px var(--border-strong), 0 0 16px -4px var(--fx-glow); }
+
+.toast {
+  backdrop-filter: blur(18px);
+  background: color-mix(in srgb, var(--bg-surface-solid) 85%, transparent);
+  box-shadow: 0 18px 40px -12px var(--fx-glow), 0 0 0 1px var(--border-strong);
+  animation: toastIn .45s var(--fx-ease);
+}
+@keyframes toastIn { from { opacity: 0; transform: translateY(16px) scale(.96); } to { opacity: 1; transform: none; } }
+
+/* 主题切换闪光 */
+.fx-theme-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  pointer-events: none;
+  background: radial-gradient(circle at var(--fx, 50%) var(--fy, 0%), var(--fx-glow), transparent 55%);
+  animation: themeFlash .7s ease-out forwards;
+}
+@keyframes themeFlash { from { opacity: .8; } to { opacity: 0; } }
+html.fx-theming * { transition: background-color .5s ease, color .4s ease, border-color .5s ease, fill .5s ease !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  #fx-canvas, .fx-warp, .fx-warp-lines { display: none !important; }
+}
+
+
+/* ==========================================================================
+   DeepIdle FX Layer v4 — 侧边栏、Top 栏质感升级 & 模拟执行态专属动效
+   ========================================================================== */
+
+/* ---------- A. Top 栏（入口页 & 工作区）视觉升级 ---------- */
+.landing-header,
+.ws-header {
+  backdrop-filter: blur(24px) saturate(1.65);
+  -webkit-backdrop-filter: blur(24px) saturate(1.65);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .14),
+    0 8px 28px -18px rgba(0, 0, 0, .18);
+}
+html[data-theme="light"] .landing-header,
+html[data-theme="light"] .ws-header {
+  background: color-mix(in srgb, var(--bg-surface-solid) 76%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .85),
+    0 10px 30px -22px color-mix(in srgb, var(--accent) 28%, rgba(15, 23, 42, .12));
+}
+html[data-theme="dark"] .landing-header,
+html[data-theme="dark"] .ws-header {
+  background: color-mix(in srgb, var(--bg-sidebar) 74%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .07),
+    0 12px 32px -18px rgba(0, 0, 0, .55);
+}
+
+/* Top 栏底边：运行态实时进度光束 + 彗星光点 */
+.ws-header::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  height: 2.5px;
+  width: 0%;
+  opacity: 0;
+  background: linear-gradient(90deg, transparent 0%, var(--accent) 45%, var(--fx-accent-2) 85%, #fff 100%);
+  box-shadow: 0 0 14px var(--fx-glow), 0 0 6px var(--accent);
+  transition: width .45s linear, opacity .35s ease;
+  pointer-events: none;
+}
+body.is-running .ws-header::after {
+  width: var(--run-pct, 8%);
+  opacity: 1;
+}
+
+.chat-title {
+  min-width: 0;
+  letter-spacing: -.01em;
+  background: linear-gradient(90deg, var(--text-primary), color-mix(in srgb, var(--text-primary) 78%, var(--accent)));
+  -webkit-background-clip: text;
+          background-clip: text;
+}
+
+/* 顶部状态胶囊升级 */
+.live-status-pill {
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  padding: 5px 11px;
+  font-variant-numeric: tabular-nums;
+  transition: all .35s var(--fx-ease);
+}
+.live-status-pill.running {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(110deg, var(--accent-soft), color-mix(in srgb, var(--fx-accent-2) 15%, transparent));
+  border-color: var(--border-strong);
+  box-shadow: 0 0 0 1px var(--fx-glow-soft), 0 6px 20px -8px var(--fx-glow);
+}
+.live-status-pill.running::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .28) 50%, transparent 70%);
+  transform: translateX(-120%);
+  animation: pillSweep 2.6s var(--fx-ease) infinite;
+  pointer-events: none;
+}
+
+/* 控制组微弹手感 & 图标微动效 */
+.segmented-control {
+  background: color-mix(in srgb, var(--bg-surface-solid) 78%, transparent);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .06), 0 6px 20px -12px var(--fx-glow);
+}
+.icon-pill:active,
+.seg-btn:active,
+.new-chat-btn:active {
+  transform: scale(.94);
+}
+.icon-pill[data-action="toggle-theme"]:hover .theme-icon {
+  display: inline-block;
+  transform: rotate(22deg) scale(1.12);
+  transition: transform .3s var(--fx-ease);
+}
+
+/* ---------- B. 侧边栏视觉升级 ---------- */
+.sidebar {
+  background:
+    radial-gradient(240px 180px at 30% 0%, var(--fx-glow-soft), transparent 72%),
+    linear-gradient(180deg,
+      color-mix(in srgb, var(--bg-sidebar) 94%, transparent) 0%,
+      color-mix(in srgb, var(--bg-sidebar) 86%, var(--bg-workspace)) 100%);
+  box-shadow: inset -1px 0 0 var(--border);
+}
+
+/* 侧边栏右边缘：运行态垂直流光脉冲 */
+.sidebar::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 2px;
+  height: 140px;
+  background: linear-gradient(180deg, transparent, var(--accent), var(--fx-accent-2), transparent);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-100%);
+}
+body.is-running .sidebar::after {
+  opacity: .85;
+  animation: sideBeam 3.6s ease-in-out infinite;
+}
+@keyframes sideBeam {
+  0%   { transform: translateY(-140px); opacity: 0; }
+  20%  { opacity: .9; }
+  80%  { opacity: .9; }
+  100% { transform: translateY(100vh); opacity: 0; }
+}
+
+.sidebar-top {
+  padding: 4px 4px 14px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+}
+
+/* 开启新对话按钮：悬浮玻璃 + 加号微旋 + 扫光 */
+.new-chat-btn {
+  background: linear-gradient(135deg,
+    color-mix(in srgb, var(--bg-surface-solid) 92%, transparent),
+    color-mix(in srgb, var(--accent-soft) 55%, var(--bg-surface-solid)));
+  border: 1px solid var(--border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .15), 0 6px 18px -12px rgba(0, 0, 0, .2);
+}
+.new-chat-btn svg { transition: transform .35s var(--fx-ease); }
+.new-chat-btn:hover svg { transform: rotate(90deg) scale(1.1); }
+.new-chat-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, var(--fx-glow-soft) 50%, transparent 65%);
+  transform: translateX(-120%);
+  transition: transform .65s var(--fx-ease);
+}
+.new-chat-btn:hover::after { transform: translateX(120%); }
+
+/* 分组标签：精致分隔感 */
+.history-group-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  font-size: 10.5px;
+  padding: 12px 10px 5px;
+}
+.history-group-label::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--border), transparent);
+}
+
+/* 历史条目：玻璃悬停 + 运行态双环雷达 + 流光底纹 */
+.history-item {
+  border: 1px solid transparent;
+  padding: 9px 11px;
+}
+.history-item:hover {
+  background: color-mix(in srgb, var(--bg-surface-solid) 65%, transparent);
+  border-color: var(--border);
+}
+.history-item.active {
+  background: linear-gradient(95deg, var(--accent-soft) 0%, color-mix(in srgb, var(--fx-accent-2) 7%, transparent) 100%);
+  border-color: var(--border-strong);
+  box-shadow: inset 3px 0 0 var(--accent), 0 8px 20px -14px var(--fx-glow);
+}
+.history-item:has(.history-running-dot) {
+  overflow: hidden;
+}
+.history-item:has(.history-running-dot)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 35%, var(--fx-glow-soft) 50%, transparent 65%);
+  background-size: 240% 100%;
+  animation: cardScan 2.6s linear infinite;
+  pointer-events: none;
+}
+.history-running-dot {
+  position: relative;
+  animation: dotRing 1.5s infinite;
+}
+
+/* 底部用户栏：悬浮玻璃底座 + 运行态能量指示 */
+.sidebar-footer {
+  padding-top: 12px;
+  border-top: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+}
+.profile-bar {
+  background: color-mix(in srgb, var(--bg-surface-solid) 72%, transparent);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 9px 11px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1);
+  transition: all .3s var(--fx-ease);
+}
+.profile-bar:hover {
+  background: color-mix(in srgb, var(--bg-surface-solid) 92%, transparent);
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px -14px var(--fx-glow);
+}
+.avatar-dot {
+  position: relative;
+  background: linear-gradient(135deg, var(--accent), var(--fx-accent-2));
+  box-shadow: 0 4px 12px -4px var(--fx-glow);
+}
+.avatar-dot::after {
+  content: "";
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #22c55e;
+  border: 1.5px solid var(--bg-sidebar);
+}
+body.is-running .hud-dot-badge {
+  background: linear-gradient(135deg, var(--accent), var(--fx-accent-2));
+  color: var(--accent-text);
+  box-shadow: 0 0 12px var(--fx-glow);
+  animation: hudPulse 1.8s ease-in-out infinite;
+}
+@keyframes hudPulse {
+  50% { transform: scale(1.06); box-shadow: 0 0 18px var(--accent); }
+}
+
+/* ---------- C. 模拟执行态专属动效 ---------- */
+
+/* 1. 工作区呼吸光晕（仅在推演运行中温和呼吸） */
+body.is-running .workspace-center::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(640px 240px at 50% 60px, var(--fx-glow-soft), transparent 72%),
+    radial-gradient(520px 200px at 50% 100%, var(--fx-glow-soft), transparent 72%);
+  animation: computeBreathe 4.2s ease-in-out infinite alternate;
+}
+@keyframes computeBreathe {
+  0%   { opacity: .35; }
+  100% { opacity: .95; }
+}
+.chat-stream, .ws-composer-wrap { position: relative; z-index: 1; }
+
+/* 2. 深度思考框：轨道旋转图标 + 流式段落微渐入 */
+body.is-running .chat-turn:last-child .thinking-header-left > span:first-child {
+  display: inline-block;
+  color: var(--accent);
+  animation: sparkleSpin 2.6s linear infinite;
+}
+body.is-running .chat-turn:last-child .thinking-box {
+  border-color: var(--border-strong);
+  box-shadow: 0 12px 32px -20px var(--fx-glow);
+}
+
+/* 3. 子代理卡片：LIVE 呼吸脉冲点 + 完成瞬间翠绿扫光 */
+.agent-card.active .agent-tag {
+  position: relative;
+  padding-left: 18px;
+}
+.agent-card.active .agent-tag::before {
+  content: "";
+  position: absolute;
+  left: 7px;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent);
+  animation: dotRing 1.4s infinite;
+}
+.agent-card.fx-just-done {
+  animation: doneFlash .9s var(--fx-ease);
+}
+@keyframes doneFlash {
+  0%   { box-shadow: 0 0 0 0 rgba(16, 185, 129, .55), inset 0 0 0 1px rgba(16, 185, 129, .6); }
+  50%  { box-shadow: 0 0 28px -4px rgba(16, 185, 129, .45), inset 0 0 0 1px rgba(16, 185, 129, .45); }
+  100% { box-shadow: none; }
+}
+
+/* 4. 底部输入区在运行态增加柔光托底 */
+body.is-running .ws-composer {
+  border-color: var(--border-strong);
+  box-shadow: 0 18px 46px -22px var(--fx-glow), var(--shadow-card);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar::after,
+  body.is-running .workspace-center::after,
+  .live-status-pill.running::after { display: none !important; }
+}
+
+
+/* ==========================================================================
+   DeepIdle FX Layer v5 — 各家真实模型选择框 & 思考过程模型标识
+   ========================================================================== */
+.composer-right-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.composer-card:has(.model-picker.open) {
+  z-index: 40;
+}
+
+.model-picker {
+  position: relative;
+}
+
+.model-picker-btn {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg-surface-solid) 84%, var(--accent-soft));
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all .25s var(--fx-ease);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25);
+}
+#landing-view .model-picker-btn {
+  height: 42px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+.model-picker-btn:hover,
+.model-picker.open .model-picker-btn {
+  border-color: var(--border-strong);
+  background: var(--accent-soft);
+  color: var(--accent);
+  box-shadow: 0 6px 18px -10px var(--fx-glow);
+}
+.model-picker-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--fx-glow);
+  flex-shrink: 0;
+}
+.model-picker-caret {
+  opacity: .72;
+  transition: transform .25s var(--fx-ease);
+}
+.model-picker.open .model-picker-caret {
+  transform: rotate(180deg);
+}
+
+.model-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  width: 296px;
+  padding: 6px;
+  border-radius: 16px;
+  border: 1px solid var(--border-strong);
+  background: color-mix(in srgb, var(--bg-surface-solid) 94%, transparent);
+  backdrop-filter: blur(24px) saturate(1.5);
+  box-shadow: 0 22px 54px -16px rgba(0, 0, 0, .28), 0 0 0 1px var(--fx-glow-soft);
+  z-index: 60;
+  display: none;
+  flex-direction: column;
+  gap: 3px;
+  transform-origin: top right;
+}
+.model-picker.drop-up .model-menu {
+  top: auto;
+  bottom: calc(100% + 8px);
+  transform-origin: bottom right;
+}
+.model-picker.open .model-menu {
+  display: flex;
+  animation: menuPop .2s var(--fx-ease) both;
+}
+@keyframes menuPop {
+  from { opacity: 0; transform: translateY(6px) scale(.97); }
+  to   { opacity: 1; transform: none; }
+}
+
+.model-menu-head {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  padding: 5px 10px 4px;
+}
+
+.model-option {
+  width: 100%;
+  text-align: left;
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: 11px;
+  padding: 9px 10px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  transition: all .18s var(--fx-ease);
+}
+.model-option:hover {
+  background: var(--bg-subtle);
+}
+.model-option.selected {
+  background: var(--accent-soft);
+  border-color: var(--border-strong);
+}
+.model-option-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.model-option-name-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.model-option-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.model-option-tag {
+  font-size: 10px;
+  font-weight: 650;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+}
+.model-option.selected .model-option-tag {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+.model-option-check {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+}
+.model-option-desc {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+/* 思考过程 & 报告中的模型徽标 */
+.thinking-model-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid var(--border-strong);
+  font-family: var(--font-mono);
+}
+.report-model-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  margin-left: auto;
+  font-family: var(--font-mono);
+}
+
+@media (max-width: 660px) {
+  .composer-footer { flex-wrap: wrap; }
+  .composer-right-actions { width: 100%; justify-content: flex-end; }
+  .model-menu { width: min(296px, 86vw); }
+}
+
+
+/* ==========================================================================
+   DeepIdle FX Layer v6 — 三品牌角色背景舞台 & 切换斜切 Cut-In 入场动效
+   ========================================================================== */
+.landing-footer-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.brand-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  transition: opacity .55s var(--fx-ease);
+}
+
+.stage-char {
+  position: absolute;
+  bottom: -18px;
+  user-select: none;
+  will-change: transform, opacity, filter;
+  transition: opacity .55s var(--fx-ease);
+  opacity: var(--stage-opacity);
+}
+
+/* 右侧主立绘（前景氛围主角） */
+.stage-char-right {
+  --stage-opacity: .84;
+  right: clamp(-36px, 2vw, 56px);
+  height: clamp(460px, 74vh, 760px);
+  width: auto;
+  filter: drop-shadow(0 24px 48px color-mix(in srgb, var(--accent) 26%, rgba(0, 0, 0, .24)));
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 76%, transparent 100%);
+          mask-image: linear-gradient(180deg, #000 0%, #000 76%, transparent 100%);
+  transform: translate3d(var(--px-r, 0px), var(--py-r, 0px), 0);
+  animation: charFloatR 7.5s ease-in-out infinite;
+}
+html[data-theme="dark"] .stage-char-right {
+  --stage-grayscale: grayscale(1);
+  --stage-opacity: .76;
+  filter: var(--stage-grayscale) drop-shadow(0 24px 56px color-mix(in srgb, var(--accent) 42%, rgba(0, 0, 0, .6)));
+}
+
+/* 左侧远景侧影（形成对称构图，保持轻盈不抢戏） */
+.stage-char-left {
+  --stage-opacity: .22;
+  left: clamp(-64px, -1vw, 24px);
+  height: clamp(420px, 66vh, 660px);
+  width: auto;
+  filter: saturate(.85) blur(.6px) drop-shadow(0 16px 36px var(--fx-glow-soft));
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 70%, transparent 100%);
+          mask-image: linear-gradient(180deg, #000 0%, #000 70%, transparent 100%);
+  transform: translate3d(var(--px-l, 0px), var(--py-l, 0px), 0);
+  animation: charFloatL 9s ease-in-out infinite;
+}
+html[data-theme="dark"] .stage-char-left {
+  display: none;
+}
+
+#btn-cycle-pose[hidden] { display: none; }
+
+@keyframes charFloatR {
+  0%, 100% { margin-bottom: 0; }
+  50%      { margin-bottom: 10px; }
+}
+@keyframes charFloatL {
+  0%, 100% { margin-bottom: 0; }
+  50%      { margin-bottom: 7px; }
+}
+
+/* 切换品牌 / 姿势时的入场动效（820ms 柔和景深释放落位） */
+.stage-char-right.fx-enter {
+  animation: charEnterR .82s var(--fx-ease) both, charFloatR 7.5s ease-in-out .82s infinite;
+}
+.stage-char-left.fx-enter {
+  animation: charEnterL .88s var(--fx-ease) both, charFloatL 9s ease-in-out .88s infinite;
+}
+@keyframes charEnterR {
+  0%   { opacity: 0; transform: translate3d(72px, 24px, 0) scale(1.06); filter: var(--stage-grayscale, grayscale(0)) blur(12px) drop-shadow(0 0 40px var(--accent)); }
+  100% { opacity: var(--stage-opacity); transform: translate3d(var(--px-r, 0px), var(--py-r, 0px), 0) scale(1); filter: var(--stage-grayscale, grayscale(0)) drop-shadow(0 24px 48px color-mix(in srgb, var(--accent) 26%, rgba(0, 0, 0, .24))); }
+}
+@keyframes charEnterL {
+  0%   { opacity: 0; transform: translate3d(-56px, 18px, 0) scale(1.05); filter: blur(12px); }
+  100% { opacity: var(--stage-opacity); transform: translate3d(var(--px-l, 0px), var(--py-l, 0px), 0) scale(1); filter: saturate(.85) blur(.6px); }
+}
+
+/* Keep the background below the chat, with art beside the reading area. */
+body.in-workspace .stage-char-left {
+  --stage-opacity: .24;
+  left: 8px;
+  height: clamp(280px, 50vh, 620px);
+}
+body.in-workspace:has(#sidebar:not(.collapsed)) .stage-char-left {
+  left: 246px;
+}
+body.in-workspace .stage-char-right {
+  --stage-opacity: .56;
+  right: 2vw;
+  height: clamp(340px, 62vh, 720px);
+}
+html[data-theme="dark"] body.in-workspace .stage-char-right {
+  --stage-opacity: .43;
+}
+body.in-workspace .ws-composer-wrap {
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--bg-workspace) 52%, transparent));
+}
+@media (min-width: 1101px) {
+  body.in-workspace:has(#hud-panel:not(.collapsed)) .stage-char-right {
+    right: calc(320px + 2vw);
+  }
+}
+
+/* ---------- 品牌切换斜切 Cut-In 过场（720ms 干脆利落） ---------- */
+.brand-cutin {
+  position: fixed;
+  inset: 0;
+  z-index: 96;
+  pointer-events: none;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.brand-cutin.active {
+  display: flex;
+}
+.cutin-band {
+  position: relative;
+  width: 130vw;
+  height: clamp(150px, 23vh, 220px);
+  transform: rotate(-4.5deg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: linear-gradient(90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--accent) 88%, #0b0f19) 18%,
+    var(--accent) 50%,
+    color-mix(in srgb, var(--fx-accent-2) 86%, #0b0f19) 82%,
+    transparent 100%);
+  border-top: 2px solid rgba(255, 255, 255, .65);
+  border-bottom: 2px solid rgba(255, 255, 255, .65);
+  box-shadow: 0 0 60px var(--fx-glow), inset 0 0 40px rgba(255, 255, 255, .2);
+  animation: cutinBand .88s cubic-bezier(.16, 1, .3, 1) forwards;
+}
+@keyframes cutinBand {
+  0%   { opacity: 0; transform: rotate(-4.5deg) scaleY(.15) translateX(-18vw); }
+  20%  { opacity: 1; transform: rotate(-4.5deg) scaleY(1) translateX(0); }
+  72%  { opacity: 1; transform: rotate(-4.5deg) scaleY(1) translateX(2vw); }
+  100% { opacity: 0; transform: rotate(-4.5deg) scaleY(.25) translateX(22vw); }
+}
+
+.cutin-word {
+  font-family: var(--font-display);
+  font-size: clamp(54px, 9.5vw, 132px);
+  font-weight: 900;
+  letter-spacing: .16em;
+  color: rgba(255, 255, 255, .24);
+  white-space: nowrap;
+  user-select: none;
+  animation: cutinWord .88s cubic-bezier(.16, 1, .3, 1) forwards;
+}
+@keyframes cutinWord {
+  0%   { transform: translateX(-80px); opacity: 0; }
+  26%  { opacity: 1; }
+  100% { transform: translateX(70px); opacity: 0; }
+}
+
+.cutin-eye {
+  position: absolute;
+  height: 155%;
+  width: auto;
+  right: 20vw;
+  top: -22%;
+  filter: drop-shadow(0 0 24px rgba(0, 0, 0, .45));
+  animation: cutinEye .88s cubic-bezier(.16, 1, .3, 1) forwards;
+}
+html[data-theme="dark"] .cutin-eye { filter: grayscale(1) drop-shadow(0 0 24px rgba(0, 0, 0, .45)); }
+@keyframes cutinEye {
+  0%   { opacity: 0; transform: translateX(90px) scale(1.12); }
+  24%  { opacity: 1; transform: translateX(0) scale(1); }
+  72%  { opacity: 1; transform: translateX(-18px) scale(1.02); }
+  100% { opacity: 0; transform: translateX(-70px) scale(.96); }
+}
+
+@media (max-width: 1120px) {
+  .stage-char-left { opacity: 0 !important; }
+  .stage-char-right { opacity: .38; right: -48px; }
+}
+@media (max-width: 720px) {
+  .stage-char-right { opacity: .22; height: 48vh; }
+  body.in-workspace .stage-char-right,
+  html[data-theme="dark"] body.in-workspace .stage-char-right {
+    --stage-opacity: .28;
+    opacity: var(--stage-opacity);
+    right: -8vw;
+    height: 44vh;
+  }
+  .cutin-eye { right: 6vw; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brand-cutin { display: none !important; }
+  .stage-char { animation: none !important; }
+}
+
+/* Task actions stay above the scrolling history list. */
+.history-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.history-row .history-item {
+  min-width: 0;
+  padding-inline-end: 34px;
+}
+.history-more {
+  position: absolute;
+  inset-inline-end: 5px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-secondary);
+  opacity: 0;
+  cursor: pointer;
+  font-size: 20px;
+  line-height: 1;
+}
+.history-row:hover .history-more,
+.history-row:focus-within .history-more,
+.history-more[aria-expanded="true"] { opacity: 1; }
+.history-more:hover,
+.history-more[aria-expanded="true"] { background: var(--bg-subtle); color: var(--text-primary); }
+@media (hover: none), (max-width: 900px) {
+  .history-more { opacity: 1; }
+}
+.history-menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: min(170px, calc(100vw - 16px));
+  padding: 5px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--text-primary);
+  background: var(--bg-surface-solid);
+  box-shadow: var(--shadow-card);
+}
+.history-menu button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: .875rem;
+  text-align: start;
+  cursor: pointer;
+}
+.history-menu button:hover, .history-menu button:focus-visible { background: var(--bg-subtle); }
+.history-menu svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.history-menu button.history-danger { color: #c42c40; }
+html[data-theme="dark"] .history-menu button.history-danger { color: #ff8b9a; }
+.history-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(410px, calc(100vw - 32px));
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--bg-surface-solid);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-card);
+}
+.history-dialog::backdrop { background: rgb(5 10 20 / .46); }
+.history-dialog h2 { margin: 0 0 14px; font-size: 1.14rem; }
+.history-dialog p { margin: 0 0 16px; color: var(--text-secondary); }
+.history-dialog input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  background: var(--bg-workspace);
+  color: inherit;
+  font: inherit;
+}
+.history-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.history-dialog-actions button {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+#history-dialog-submit { background: var(--accent); color: var(--accent-text); }
+#history-dialog-submit.history-danger { background: #b4243a; color: white; }
