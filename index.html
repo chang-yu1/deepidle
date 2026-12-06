@@ -6,6 +6,7 @@
   <title>DeepSeek · 探索未至之境</title>
   <meta name="description" content="DeepSeek / ChatGPT / Claude 多主题 AI 深度思考与多子代理协作模拟器。" />
   <link rel="stylesheet" href="styles.css" />
+  <link id="brand-favicon" rel="icon" type="image/webp" href="assets/characters/deepseek/f_reach.webp" />
   <link rel="stylesheet" href="fx.css" />
 </head>
 <body>
@@ -121,6 +122,7 @@
       <div class="landing-footer-actions">
         <button type="button" class="history-entry" id="btn-cycle-pose" title="切换当前角色立绘姿势">✦ 切换立绘</button>
         <button class="history-entry" id="btn-open-history" data-i18n="historyLabel">查看任务历史</button>
+        <button type="button" class="history-entry" data-open-about data-i18n="aboutLabel">关于</button>
       </div>
     </footer>
   </section>
@@ -270,7 +272,10 @@
             </div>
           </div>
         </div>
-        <div class="disclaimer-line" data-i18n="disclaimer">浏览器内模拟 · Ctrl+Shift+H 打开运行面板</div>
+        <div class="disclaimer-line">
+          <span data-i18n="disclaimer">浏览器内模拟 · Ctrl+Shift+H 打开运行面板</span>
+          <button type="button" class="about-link" data-open-about data-i18n="aboutLabel">关于</button>
+        </div>
       </div>
     </div>
 
@@ -396,6 +401,17 @@
         <button type="button" id="history-dialog-cancel" data-i18n="historyCancel">取消</button>
         <button type="submit" id="history-dialog-submit"></button>
       </div>
+    </form>
+  </dialog>
+
+  <dialog class="history-dialog about-dialog" id="about-dialog" aria-labelledby="about-title">
+    <form method="dialog">
+      <h2 id="about-title" data-i18n="aboutTitle">关于 DeepIdle</h2>
+      <h3 data-i18n="creditsTitle">素材来源与致谢</h3>
+      <p data-i18n="creditsText">DeepIdle 的部分角色剪影取自 Nyankomint 的作品，在本项目中以 WebP 格式用于角色展示。感谢 Nyankomint 创作并分享这些素材。</p>
+      <p><a href="https://github.com/Nyankomintsu/world-execute-me-lyric-mv" target="_blank" rel="noopener noreferrer">world.execute(me); — Lyric MV</a></p>
+      <p><span data-i18n="creditsLicense">上游角色剪影采用</span> <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-NC-SA 4.0</a> · <a href="https://github.com/Nyankomintsu/world-execute-me-lyric-mv/blob/main/CREDITS.md" target="_blank" rel="noopener noreferrer" data-i18n="creditsDetails">上游授权与署名说明</a></p>
+      <div class="history-dialog-actions"><button type="submit" autofocus data-i18n="aboutClose">关闭</button></div>
     </form>
   </dialog>
 

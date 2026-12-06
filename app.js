@@ -1,12 +1,17 @@
 (() => {
-  const BRAND_ICONS = {
-    // DeepSeek official-style whale mark
-    deepseek: `<svg aria-hidden="true" viewBox="0 0 24 24" width="100%" height="100%" fill="currentColor"><path d="M21.45 7.42c-.52-.17-1.15.16-1.72.73-.47.47-.83 1.07-1.08 1.54-.2-.52-.57-1.17-1.14-1.56-.56-.38-1.2-.37-1.58-.06-.35.29-.44.84-.22 1.46.23.65.72 1.35 1.24 1.84-.86.58-1.92.88-3.04.78-1.15-.1-2.06-.67-2.97-1.54-.77-.74-1.57-1.72-2.79-2.28C6.69 7.66 4.78 7.77 3.3 8.85c-1.45 1.06-2.25 2.86-2.07 4.77.2 2.13 1.67 4.11 3.96 5.09 2.38 1.02 5.47 1.09 8.15-.17 2.24-1.05 3.87-2.95 4.69-5.15.96-.15 1.98-.56 2.75-1.31.82-.8 1.29-1.9 1.26-2.97-.02-.77-.21-1.56-.59-1.69ZM7.4 13.05a1.15 1.15 0 1 1 0-2.3 1.15 1.15 0 0 1 0 2.3Zm4.92 3.18c-.94.46-2.08.57-3.16.32-.44-.1-.71-.54-.6-.98.1-.44.54-.71.98-.61.73.17 1.48.09 2.09-.21.4-.2.89-.03 1.09.38.2.4.03.89-.4 1.1Z"/></svg>`,
-    // OpenAI / ChatGPT official 6-petal interwoven blossom
-    gpt: `<svg aria-hidden="true" viewBox="0 0 24 24" width="100%" height="100%" fill="currentColor"><path d="M22.28 9.82a5.98 5.98 0 0 0-.52-4.91 6.05 6.05 0 0 0-6.51-2.9A6.07 6.07 0 0 0 4.98 4.18a5.98 5.98 0 0 0-4 2.9 6.05 6.05 0 0 0 .75 7.1 5.98 5.98 0 0 0 .51 4.91 6.05 6.05 0 0 0 6.51 2.9A5.98 5.98 0 0 0 13.26 24a6.06 6.06 0 0 0 5.77-4.21 5.99 5.99 0 0 0 4-2.9 6.06 6.06 0 0 0-.75-7.07Zm-9.02 12.61a4.48 4.48 0 0 1-2.88-1.04l.14-.08 4.78-2.76a.8.8 0 0 0 .39-.68v-6.74l2.02 1.17a.07.07 0 0 1 .04.05v5.58a4.5 4.5 0 0 1-4.49 4.5Zm-9.66-4.13a4.47 4.47 0 0 1-.54-3.01l.14.09 4.78 2.75a.77.77 0 0 0 .78 0l5.84-3.37v2.33a.08.08 0 0 1-.03.06l-4.84 2.79a4.5 4.5 0 0 1-6.13-1.64ZM2.34 7.9a4.49 4.49 0 0 1 2.37-1.97V11.6a.77.77 0 0 0 .39.68l5.81 3.35-2.02 1.17a.08.08 0 0 1-.07 0L4 14.01A4.5 4.5 0 0 1 2.34 7.9Zm16.6 3.85-5.84-3.38 2.02-1.16a.08.08 0 0 1 .07 0l4.83 2.79a4.49 4.49 0 0 1-.68 8.1v-5.67a.79.79 0 0 0-.4-.68Zm2.01-3.02-.14-.09-4.77-2.78a.78.78 0 0 0-.79 0L9.41 9.23V6.9a.07.07 0 0 1 .03-.06l4.83-2.79a4.5 4.5 0 0 1 6.68 4.68ZM8.31 12.86l-2.02-1.16a.08.08 0 0 1-.04-.06V6.07a4.5 4.5 0 0 1 7.38-3.45l-.14.08-4.78 2.76a.8.8 0 0 0-.4.68v6.72Zm1.1-2.37 2.6-1.5 2.6 1.5v3l-2.6 1.5-2.6-1.5v-3Z"/></svg>`,
-    // Claude / Anthropic official starburst spark
-    claude: `<svg aria-hidden="true" viewBox="0 0 24 24" width="100%" height="100%" fill="currentColor"><path d="m13.38 2.18-.9 7.12 4.5-5.58a.86.86 0 0 1 1.38 1.02l-4.26 5.77 6.72-2.62a.86.86 0 0 1 .68 1.58l-6.6 2.9 6.9 1.66a.86.86 0 0 1-.36 1.68l-6.98-1.36 5.26 4.86a.86.86 0 0 1-1.12 1.3l-5.46-4.64 2.18 6.84a.86.86 0 0 1-1.62.56l-2.46-6.74-2.1 6.86a.86.86 0 0 1-1.64-.48l1.82-6.94-5.16 4.96a.86.86 0 0 1-1.22-1.2l4.94-5.18-6.9 1.72a.86.86 0 0 1-.46-1.66l6.82-2.02-6.74-2.54a.86.86 0 0 1 .56-1.62l6.86 2.24-4.56-5.52a.86.86 0 0 1 1.3-1.12l4.8 5.32-.66-7.14a.86.86 0 0 1 1.7-.24l.94 7.12.78-7.14a.86.86 0 0 1 1.7.16Z"/></svg>`
+  const BRAND_LOGOS = {
+    deepseek: "assets/characters/deepseek/f_reach.webp",
+    gpt: "assets/characters/gpt/f_reach.webp",
+    claude: "assets/characters/claude/f_reach.webp"
   };
+
+  function brandLogo() {
+    return Object.hasOwn(BRAND_LOGOS, state.brand) ? BRAND_LOGOS[state.brand] : BRAND_LOGOS.deepseek;
+  }
+
+  function brandLogoMarkup() {
+    return `<img class="brand-logo-image" src="${brandLogo()}" alt="" width="24" height="24">`;
+  }
   const SCENARIO_ICONS = [
     '<path d="m13 2-8 12h6l-1 8 8-12h-6z"/>',
     '<path d="M4 4v16h16M8 16v-4m5 4V8m5 8V5"/>',
@@ -260,22 +265,19 @@
   function applyVisualSettings() {
     const dict = t();
     const brandMeta = dict.brands[state.brand] || dict.brands.deepseek;
-    const iconSvg = BRAND_ICONS[state.brand] || BRAND_ICONS.deepseek;
     el.html.setAttribute("data-brand", state.brand);
     el.html.setAttribute("data-theme", state.theme);
     el.html.setAttribute("lang", state.lang === "zh" ? "zh-CN" : "en");
     document.title = brandMeta.title;
 
-    // Brand Icons, Names, Model Badges & Dynamic Favicon
-    document.querySelectorAll("[data-brand-icon]").forEach(n => { n.innerHTML = iconSvg; });
+    document.querySelectorAll("[data-brand-icon], .ai-avatar").forEach(node => {
+      const image = node.querySelector(".brand-logo-image");
+      if (image) image.setAttribute("src", brandLogo());
+      else node.innerHTML = brandLogoMarkup();
+    });
     document.querySelectorAll("[data-brand-name]").forEach(n => { n.textContent = brandMeta.name; });
     document.querySelectorAll("[data-brand-badge]").forEach(n => { n.textContent = brandMeta.modelBadge; });
-    document.querySelectorAll(".ai-avatar").forEach(n => { n.innerHTML = iconSvg; });
-    const brandColors = { deepseek: "#4d6bfe", gpt: "#10a37f", claude: "#d97757" };
-    const favSvg = iconSvg.replace('fill="currentColor"', `fill="${brandColors[state.brand] || "#4d6bfe"}"`).replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ');
-    let fav = document.querySelector('link[rel="icon"]');
-    if (!fav) { fav = document.createElement("link"); fav.rel = "icon"; document.head.appendChild(fav); }
-    fav.href = "data:image/svg+xml," + encodeURIComponent(favSvg);
+    document.getElementById("brand-favicon").setAttribute("href", brandLogo());
 
     // Segmented brand buttons
     document.querySelectorAll("[data-set-brand]").forEach(btn => {
@@ -622,7 +624,7 @@
     wrap.innerHTML = `
       <div class="msg-user">${escapeHtml(turn.prompt)}</div>
       <div class="msg-ai-wrap">
-        <div class="ai-avatar">${BRAND_ICONS[state.brand] || BRAND_ICONS.deepseek}</div>
+        <div class="ai-avatar">${brandLogoMarkup()}</div>
         <div class="ai-body">
           <div class="thinking-box collapsed${turn.deepthink === false ? " hidden" : ""}">
             <button class="thinking-header">
@@ -749,7 +751,7 @@
     turnNode.innerHTML = `
       <div class="msg-user">${escapeHtml(prompt)}</div>
       <div class="msg-ai-wrap">
-        <div class="ai-avatar">${BRAND_ICONS[state.brand] || BRAND_ICONS.deepseek}</div>
+        <div class="ai-avatar">${brandLogoMarkup()}</div>
         <div class="ai-body">
           <div class="thinking-box${state.modes.deepthink ? "" : " hidden"}" data-thinking-box>
             <button class="thinking-header">
@@ -1342,6 +1344,11 @@
 
   // ==================== Event Wiring ====================
   function bindEvents() {
+    const aboutDialog = document.getElementById("about-dialog");
+    document.querySelectorAll("[data-open-about]").forEach(button => {
+      button.addEventListener("click", () => aboutDialog.showModal());
+    });
+
     // Model picker dropdowns
     document.querySelectorAll("[data-model-picker]").forEach(picker => {
       const trigger = picker.querySelector("[data-model-trigger]");
@@ -1513,7 +1520,7 @@
 
     // Global Keyboard Shortcuts
     document.addEventListener("keydown", e => {
-      if (e.key === "Escape" && (historyDialog.open || historyMenu.matches(":popover-open"))) return;
+      if (e.key === "Escape" && (aboutDialog.open || historyDialog.open || historyMenu.matches(":popover-open"))) return;
       if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "q") {
         e.preventDefault();
         quickExit();

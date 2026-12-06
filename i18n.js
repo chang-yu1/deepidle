@@ -402,3 +402,22 @@ Object.entries(supervisorLabels).forEach(([key, [zh, en]]) => {
 });
 window.I18N.zh.hudTitle = supervisorLabels.hudTitle[0];
 window.I18N.en.hudTitle = supervisorLabels.hudTitle[1];
+
+Object.assign(window.I18N.zh, {
+  aboutLabel: "关于",
+  aboutTitle: "关于 DeepIdle",
+  aboutClose: "关闭",
+  creditsTitle: "素材来源与致谢",
+  creditsText: "DeepIdle 的部分角色剪影取自 Nyankomint 的作品，在本项目中以 WebP 格式用于角色展示。感谢 Nyankomint 创作并分享这些素材。",
+  creditsLicense: "上游角色剪影采用",
+  creditsDetails: "上游授权与署名说明"
+});
+Object.assign(window.I18N.en, {
+  aboutLabel: "About",
+  aboutTitle: "About DeepIdle",
+  aboutClose: "Close",
+  creditsTitle: "Asset Credits",
+  creditsText: "Some character silhouettes in DeepIdle come from Nyankomint’s project and are used as WebP assets. Thank you, Nyankomint, for creating and sharing them.",
+  creditsLicense: "The upstream character silhouettes are licensed under",
+  creditsDetails: "Upstream credits and licensing"
+});

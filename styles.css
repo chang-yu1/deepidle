@@ -16,6 +16,19 @@
 }
 
 #hud-panel .hud-card-title, .supervisor-meta { overflow-wrap: anywhere; }
+.about-link {
+  margin-inline-start: .55em;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.about-dialog h3 { margin-block: .75em .4em; font-size: 1rem; }
+.about-dialog a { color: var(--accent); text-decoration: underline; }
+.landing-footer-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .supervisor-controls { display: flex; flex-wrap: wrap; gap: 6px; margin-block: 6px; }
 .supervisor-controls[hidden], #hud-panel [hidden], #mode-burst[hidden] { display: none; }
 .supervisor-meta { flex-basis: 100%; color: var(--text-secondary); font-size: .8rem; margin-block: 6px; }
@@ -807,6 +820,15 @@ body.in-workspace .ambient-bg { opacity: .64; }
   place-items: center;
   flex-shrink: 0;
   margin-top: 2px;
+}
+
+.brand-logo-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: 26px;
+  max-height: 26px;
+  object-fit: contain;
 }
 
 .ai-body {
