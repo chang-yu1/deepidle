@@ -421,3 +421,55 @@ Object.assign(window.I18N.en, {
   creditsLicense: "The upstream character silhouettes are licensed under",
   creditsDetails: "Upstream credits and licensing"
 });
+
+
+Object.assign(window.I18N.zh, {
+  trace: {
+    phases: ["解析任务", "梳理依据", "比较路径", "推演方案", "检查交付"],
+    done: "已整合推演记录", question: "先确认关键取舍。", constraints: "提取到需要核对的量化条件 · ", required: "请先输入任务，或选择下方示例。",
+    compare: (a, b) => `分别评估「${a}」与「${b}」的代价，保留可回退的路径。`,
+    route: (tag, title) => `接下来交给 ${tag} 处理「${title}」。`,
+    wrap: "将采用的方案与补充约束逐项核对，整理交付摘要。"
+  },
+  echoName: "小弦", echoPlay: "找小弦玩",
+  echo: {
+    close: "收起小弦", pet: "摸摸小弦", greeting: "摸摸我的头，或一起接住星星！",
+    running: "这轮推演我陪你等。来玩一局？", round: "一起跑完一轮啦！星光 +3",
+    talk: ["喵！这一颗送给你。", "再靠近一点，听见呼噜声了吗？", "我记得上次的星光，你呢？", "碰爪！下一局一起破纪录。"],
+    catch: "接住流星", memory: "星图回声", catchHint: "星星进入亮区时点击，越靠近中心得分越高。", memoryHint: "记住亮起的顺序，再依次点亮星星。",
+    play: "开始", again: "再玩一局", back: "返回", best: "最高", points: "分", stars: "星光", record: "新纪录！", end: "本局结束",
+    hit: "接住", space: "空格", perfect: "正中！", good: "接到了！", miss: "差一点，再试一次。", combo: "连击",
+    watch: "看我点亮星图…", repeat: "轮到你了，按顺序点击或按 1–4。", replay: "重看一次", retry: "别急，再看一遍。", wrong: "这次的顺序是", clear: "全部点亮！", next: "记得真准，再加一颗！", stage: "关卡",
+    sky: "星空", skies: ["初晴", "极光", "暮樱", "星河"], unlock: n => `再收集 ${n} 点星光解锁`, unlocked: "已解锁", choose: "切换星空",
+    continue: "继续", paused: "已暂停，等你回来。", reward: "轻触头像每天可领 1 点星光"
+  }
+});
+
+Object.assign(window.I18N.en, {
+  trace: {
+    phases: ["Parsing task", "Gathering context", "Weighing options", "Testing the plan", "Reviewing output"],
+    done: "Trace complete", question: "First decision to resolve — ", constraints: "Quantitative constraints to check · ", required: "Enter a task or choose a scenario below.",
+    compare: (a, b) => `Weigh “${a}” against “${b}” and identify a way to reverse the choice.`,
+    route: (tag, title) => `Hand off “${title}” to ${tag}.`,
+    wrap: "Check the selected approach against the added constraints and prepare the handoff."
+  },
+  echoName: "Echo", echoPlay: "Play with Echo",
+  echo: {
+    close: "Hide Echo", pet: "Pet Echo", greeting: "Pat my head or catch some stars with me!",
+    running: "I’ll keep you company. One quick game?", round: "We finished a run! +3 starlight",
+    talk: ["Meow! This one’s yours.", "Come closer. Can you hear me purr?", "I remember that constellation. Do you?", "High five! Let’s beat our best."],
+    catch: "Star Catch", memory: "Star Echo", catchHint: "Tap when the star enters the glow. Aim for the center.", memoryHint: "Watch the lights, then repeat the sequence.",
+    play: "Play", again: "Play again", back: "Back", best: "Best", points: "pts", stars: "Starlight", record: "New best!", end: "Round over",
+    hit: "Catch", space: "Space", perfect: "Perfect!", good: "Caught it!", miss: "So close. Try again!", combo: "in a row",
+    watch: "Watch the lights…", repeat: "Your turn. Tap in order or press 1–4.", replay: "Replay once", retry: "Let’s watch it again.", wrong: "The pattern was", clear: "All lit up!", next: "Spot on! One more star.", stage: "Stage",
+    sky: "Sky", skies: ["Clear", "Aurora", "Sakura", "Galaxy"], unlock: n => `${n} more starlight to unlock`, unlocked: "Unlocked", choose: "Change sky",
+    continue: "Resume", paused: "Paused until you’re back.", reward: "Pat Echo for 1 starlight each day"
+  }
+});
+
+window.I18N.zh.walker = {
+  name:"小弦 · 点击互动，拖动搬家", hello:"戳我一下！", drag:"飞起来啦～", follow:"跟着我", roam:"自由散步", stay:"原地休息", hide:"收起", games:"小游戏", toss:"扔星星", aim:"点空白处放星星", got:"接住啦！", show:"叫小弦出来", sleep:"Zzz…", pat:"喵～", chase:"等我一下！"
+};
+window.I18N.en.walker = {
+  name:"Echo · Tap to interact, drag to move", hello:"Tap me!", drag:"Wheee!", follow:"Follow me", roam:"Wander", stay:"Stay here", hide:"Hide", games:"Games", toss:"Toss a star", aim:"Tap an empty spot", got:"Got it!", show:"Call Echo", sleep:"Zzz…", pat:"Meow!", chase:"Wait for me!"
+};

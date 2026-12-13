@@ -90,12 +90,36 @@ window.SCENARIOS = {
   },
 
   pickPlan(prompt) {
+    // Prefer the user's concrete subject. Keep rotation for broad prompts.
+    const routes = [
+      [/消融|ablation/i, "ablation"],
+      [/实验复现|复现实验|replicat(?:e|ion)|reproducibility/i, "replication"],
+      [/文献|论文|综述|literature|survey/i, "literature"],
+      [/模型评测|评测方法|benchmark/i, "comparison"],
+      [/接口兼容|旧客户端|api compatibility|breaking changes/i, "interface"],
+      [/限流|网关|\bqps\b|gateway|rate.limit/i, "gateway"],
+      [/服务迁移|流量迁移|service migration|canary rollout/i, "migration"],
+      [/尾延迟|慢请求|p9[59]|latency/i, "latency"],
+      [/未税|对账|营收|reconcil|revenue|order margin/i, "reconciliation"],
+      [/异常归因|异常波动|anomal(y|ies)/i, "anomaly"],
+      [/漏斗|分群|cohort|funnel/i, "cohorts"],
+      [/看板|指标治理|dashboard/i, "metrics"],
+      [/定价|套餐|pricing/i, "pricing"],
+      [/用户激活|留存|retention|onboarding/i, "retention"],
+      [/获客|渠道|\broi\b|acquisition|channel budget/i, "acquisition"],
+      [/产品上市|产品发布|product launch/i, "launch"],
+      [/原型|prototype/i, "prototype"],
+      [/验收|交接|handoff|sign.off/i, "handoff"]
+    ];
+    const match = routes.find(([pattern]) => pattern.test(prompt));
+    if (match) return match[1];
     return window.SIMULATION_PLANS.pick(this.detectScenarioKey(prompt));
   },
 
   buildScenario(prompt, lang, planId) {
     const key = this.detectScenarioKey(prompt);
-    const topic = (prompt || "").trim().slice(0, 64) || (lang === "en" ? "Complex System Task" : "深度综合任务");
+    const input = Array.from((prompt || "").trim());
+    const topic = (input.length > 152 ? input.slice(0, 151).join("") + "…" : input.join("")) || (lang === "en" ? "Complex System Task" : "深度综合任务");
     const reportTopic = topic.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     const isEn = lang === "en";
     const plan = planId && window.SIMULATION_PLANS.build(planId, topic, reportTopic, lang);

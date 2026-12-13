@@ -230,11 +230,13 @@
     }, 3200);
   }
 
-  function playGentleChime() {
+  let soundContext;
+  function playGentleChime(notes = [523.25, 659.25, 783.99]) {
     try {
-      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const ctx = soundContext ||= new (window.AudioContext || window.webkitAudioContext)();
+      if (ctx.state === "suspended") ctx.resume().catch(() => {});
       const now = ctx.currentTime;
-      [523.25, 659.25, 783.99].forEach((freq, i) => {
+      notes.forEach((freq, i) => {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.type = "sine";
@@ -478,6 +480,7 @@
     const sim = state.sim;
     if (sim?.convId === conv.id) {
       clearInterval(sim.timer);
+      sim.trace.flush();
       state.sim = null;
       setComposerLocked(false);
       setTopologyActive(null);
@@ -692,7 +695,11 @@
   // ==================== 30-45 Minute Simulation Engine ====================
   function startFromLanding() {
     const prompt = el.landingInput.value.trim();
-    if (!prompt) return;
+    if (!prompt) {
+      el.landingInput.focus();
+      showToast(t().trace.required);
+      return;
+    }
     el.landingInput.value = "";
     enterWorkspace();
     createAndRunConversation(prompt);
@@ -732,6 +739,89 @@
     launchSimulationTurn(conv, prompt);
   }
 
+  // The transcript is committed immediately. Animation never gates the simulation.
+  function createTrace(sim) {
+    const box = sim.liveNode.querySelector("[data-thinking-box]");
+    const log = sim.thinkContentEl;
+    const phase = box.querySelector(".trace-phase");
+    const rate = box.querySelector(".trace-rate");
+    const bars = Array.from(box.querySelectorAll(".trace-meter i"));
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+    const copy = window.I18N[sim.turnRecord.lang].trace;
+    const steps = sim.scenario.thinkingSteps;
+    const agenda = steps.map((line, i) => [i * .89 / steps.length, line]);
+    const ap = sim.scenario.approval;
+    if (ap) {
+      const early = Math.max(.004, Math.min(.055, 6 * state.speed / sim.targetSec));
+      agenda.push([early, copy.question + ap.desc]);
+      if (!steps.some(line => line.includes(ap.optA) && line.includes(ap.optB))) {
+        agenda.push([.28, copy.compare(ap.optA, ap.optB)]);
+      }
+    }
+    const constraints = sim.turnRecord.prompt.match(/(?:\d+(?:\.\d+)?\s*(?:万\s*)?(?:k?\s*QPS|ms|GB|TB|KB|秒|小时|天|周|%|倍)|\bQ[1-4]\b|\bP9[59]\b)/gi);
+    if (constraints) agenda.push([.023, copy.constraints + [...new Set(constraints)].slice(0, 5).join(" · ")]);
+    if (sim.modes.agents) {
+      sim.agentStates.forEach((agent, i) => {
+        if (i === 0 && !sim.modes.search) return;
+        agenda.push([[.058, .24, .45, .78][i], copy.route(agent.tag, agent.title)]);
+      });
+    }
+    agenda.push([.945, copy.wrap]);
+    agenda.sort((a, b) => a[0] - b[0]);
+    let cursor = 0, frame, current, follow = true;
+    log.addEventListener("scroll", () => {
+      follow = log.scrollHeight - log.scrollTop - log.clientHeight < 26;
+    });
+    function flush() {
+      if (!current) return;
+      cancelAnimationFrame(frame);
+      current.el.textContent = current.line;
+      current.el.classList.remove("tracing");
+      current = null;
+      if (follow) log.scrollTop = log.scrollHeight;
+    }
+    function append(line, event = false) {
+      flush();
+      sim.turnRecord.thinking += "\n\n" + (event ? "↳ " : "• ") + line;
+      if (!sim.modes.deepthink) return;
+      const entry = document.createElement("div");
+      entry.className = "trace-line tracing" + (event ? " trace-event" : "");
+      log.append(entry);
+      current = { el: entry, line };
+      if (reduce.matches || !sim.running || document.hidden || !log.offsetHeight) return flush();
+      const chars = Array.from(line);
+      const start = performance.now();
+      const duration = Math.min(6200, Math.max(750, chars.length * (sim.turnRecord.lang === "en" ? 32 : 77)))
+        / (state.speed === 120 ? 3.5 : state.speed === 30 ? 2 : 1);
+      let count = 0;
+      function type(now) {
+        const next = Math.ceil(chars.length * Math.max(0, now - start) / duration);
+        if (next >= chars.length || !sim.running || !entry.isConnected) return flush();
+        if (next !== count) {
+          entry.textContent = chars.slice(0, next).join("");
+          count = next;
+          if (follow) log.scrollTop = log.scrollHeight;
+        }
+        frame = requestAnimationFrame(type);
+      }
+      frame = requestAnimationFrame(type);
+    }
+    function advance(pct, tps) {
+      while (cursor < agenda.length && pct >= agenda[cursor][0]) append(agenda[cursor++][1]);
+      if (!sim.modes.deepthink) return;
+      const index = Math.min(bars.length - 1, Math.floor(pct * bars.length));
+      const dict = t().trace;
+      phase.textContent = sim.running ? dict.phases[index] : dict.done;
+      rate.textContent = Math.floor(pct * 100) + "% · " + fmtNum(sim.runTokens) + " tokens" + (tps ? " · " + tps + " t/s" : "");
+      bars.forEach((bar, i) => bar.style.setProperty("--filled", Math.min(100, Math.max(0, (pct * bars.length - i) * 100)) + "%"));
+      if (!sim.running) {
+        flush();
+        box.classList.add("trace-done");
+      }
+    }
+    return { advance, event: line => append(line, true), flush };
+  }
+
   function launchSimulationTurn(conv, prompt) {
     unlockAchievement("first_run");
 
@@ -754,7 +844,7 @@
         <div class="ai-avatar">${brandLogoMarkup()}</div>
         <div class="ai-body">
           <div class="thinking-box${state.modes.deepthink ? "" : " hidden"}" data-thinking-box>
-            <button class="thinking-header">
+            <button class="thinking-header" aria-expanded="true">
               <span class="thinking-header-left">
                 <span>✦</span>
                 <span class="thinking-model-pill">${escapeHtml(activeModel.name)}</span>
@@ -762,7 +852,11 @@
               </span>
               <span>▾</span>
             </button>
-            <div class="thinking-content" data-thinking-content>${escapeHtml(initHeader)}</div>
+            <div class="trace-head">
+              <div class="trace-caption"><span class="trace-scope" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><strong class="trace-phase"></strong><span class="trace-rate"></span></div>
+              <div class="trace-meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+            </div>
+            <div class="thinking-content trace-log" data-thinking-content></div>
           </div>
           <div class="agents-container" data-agents-container style="display:flex;flex-direction:column;gap:10px;"></div>
           <div data-approval-slot></div>
@@ -776,8 +870,8 @@
     `;
 
     const thinkBox = turnNode.querySelector("[data-thinking-box]");
-    turnNode.querySelector(".thinking-header").addEventListener("click", () => {
-      thinkBox.classList.toggle("collapsed");
+    turnNode.querySelector(".thinking-header").addEventListener("click", event => {
+      event.currentTarget.setAttribute("aria-expanded", !thinkBox.classList.toggle("collapsed"));
     });
 
     el.chatStream.appendChild(turnNode);
@@ -791,6 +885,7 @@
 
     const sim = {
       running: true,
+      transcript: t().supervisor,
       convId: conv.id,
       turnRecord,
       scenario,
@@ -798,8 +893,7 @@
       targetSec,
       ...engine.create(state, targetSec),
       runTokens: 0,
-      thinkingIdx: 0,
-      agentStates: scenario.agents.map(a => ({ ...a, started: false, completed: false, logIdx: 0, cardEl: null, fillEl: null, logsEl: null, statusEl: null })),
+      agentStates: scenario.agents.map(a => ({ ...a, initialLogs: a.logs.length, started: false, completed: false, logIdx: 0, cardEl: null, fillEl: null, logsEl: null, statusEl: null })),
       modes: { ...state.modes },
       approvalChoice: null,
       liveNode: turnNode,
@@ -814,6 +908,7 @@
     };
 
     state.sim = sim;
+    sim.trace = createTrace(sim);
     if (activeModel.extended) engine.apply(sim, { quality: 8, context: 8 });
     setComposerLocked(true);
     renderSupervisor();
@@ -857,7 +952,8 @@
   function logAgent(sim, message, agentId) {
     const agent = sim.agentStates.find(item => item.id === agentId)
       || sim.agentStates.find(item => item.started && !item.completed)
-      || sim.agentStates[0];
+      || sim.agentStates[sim.modes.search ? 0 : 1];
+    sim.trace.event((sim.modes.agents && agent ? agent.tag + "  " : "") + message);
     if (agent?.logsEl) {
       const line = document.createElement("div");
       line.textContent = message;
@@ -878,18 +974,21 @@
       validate: { drift: -14, quality: 4, tempo: -.05 }
     }[kind]);
     sim.interventions++;
-    sim.notes.push(note);
+    sim.notes.push(intent ? sim.transcript[intent] : note);
     const card = document.createElement("div");
     card.className = "supervisor-note";
     card.textContent = `${labels().steer} · ${note}`;
     sim.approvalSlot.append(card);
-    signal("action", logAgent(sim, `✓ ${labels().applied} · ${labels()[kind]}`));
+    signal("action", logAgent(sim, `✓ ${sim.transcript.applied} · ${sim.transcript[kind]}`));
     feedback();
   }
 
   function feedback() {
     if (state.audio) playGentleChime();
   }
+  document.addEventListener("deepidle:tone", ({detail}) => {
+    if (state.audio) playGentleChime([[392, 493.88, 587.33, 783.99][detail.index]]);
+  });
 
   function setBurst(enabled) {
     const sim = state.sim;
@@ -919,7 +1018,7 @@
       id = "reviewer";
     }
     sim.interventions++;
-    const entry = `${id} · ${labels()[action]}`;
+    const entry = `${id} · ${sim.transcript[action]}`;
     sim.notes.push(entry);
     logAgent(sim, `✓ ${entry}`, id);
     signal(action === "resolve" ? "resolve" : "action", id);
@@ -1041,7 +1140,7 @@
 
   function showStorylet(sim, story) {
     const ap = sim.scenario.approval;
-    const dict = labels();
+    const dict = sim.transcript;
     const title = story.title ? dict[story.title] : ap.title;
     const desc = story.desc ? dict[story.desc] : ap.desc;
     const card = document.createElement("div");
@@ -1113,8 +1212,8 @@
       const result = engine.advance(sim, step, state, nodes);
       tokenWork += result.tokens;
       if (result.rollback) {
-        logAgent(sim, labels().rollback);
-        sim.notes.push(labels().rollback);
+        logAgent(sim, sim.transcript.rollback);
+        sim.notes.push(sim.transcript.rollback);
         signal("overclock", null, { enabled: false });
       }
       if (sim.clock >= sim.nextFault && nodes.length) {
@@ -1125,7 +1224,7 @@
         node.faultUntil = sim.clock + Math.max(55, 115 - sim.autoRecovery * 15);
         sim.nextFault = sim.clock + 445;
         engine.apply(sim, { context: node.fault === "expansion" ? 15 : 4, drift: 6 });
-        logAgent(sim, labels()[node.fault], id);
+        logAgent(sim, sim.transcript[node.fault], id);
         signal("anomaly", id);
       }
       if (sim.pending) {
@@ -1167,18 +1266,7 @@
     // Update thinking header timer
     sim.thinkLabelEl.textContent = `${thinkVerb} (${fmtTime(sim.elapsedSec)})`;
 
-    // Stream thinking paragraphs smoothly from 0% to 88%
-    const totalThink = sim.scenario.thinkingSteps.length;
-    const expectedThinkIdx = Math.min(totalThink, Math.floor((pct / 0.85) * totalThink) + 1);
-    while (sim.thinkingIdx < expectedThinkIdx) {
-      const line = sim.scenario.thinkingSteps[sim.thinkingIdx];
-      sim.turnRecord.thinking += (sim.turnRecord.thinking ? "\n\n" : "") + "• " + line;
-      sim.thinkContentEl.textContent = sim.turnRecord.thinking;
-      sim.thinkingIdx++;
-      if (state.activeConvId === sim.convId) {
-        el.chatStream.scrollTop = el.chatStream.scrollHeight;
-      }
-    }
+    sim.trace.advance(pct, tps);
 
     if (sim.modes.agents) sim.agentStates.forEach((ag, idx) => {
       if (ag.id === "researcher" && !sim.modes.search) return;
@@ -1194,6 +1282,9 @@
         const expectedLogs = Math.min(ag.logs.length, Math.floor(localPct * ag.logs.length) + 1);
         while (ag.logIdx < expectedLogs) {
           const raw = ag.logs[ag.logIdx];
+          if (raw.startsWith("✓") && ag.logIdx < ag.initialLogs && !sim.scenario.thinkingSteps.includes(raw.slice(1).trim())) {
+            sim.trace.event(ag.tag + "  " + raw);
+          }
           const span = document.createElement("div");
           span.className = raw.startsWith("$") ? "cmd" : raw.startsWith("✓") ? "ok" : "";
           span.textContent = raw;
@@ -1224,10 +1315,7 @@
     sim.running = false;
 
     // Ensure all thinking & agents marked complete
-    while (sim.thinkingIdx < sim.scenario.thinkingSteps.length) {
-      sim.turnRecord.thinking += (sim.turnRecord.thinking ? "\n\n" : "") + "• " + sim.scenario.thinkingSteps[sim.thinkingIdx++];
-    }
-    sim.thinkContentEl.textContent = sim.turnRecord.thinking;
+    sim.trace.advance(1, 0);
     sim.thinkLabelEl.classList.remove("thinking-shimmer");
     const doneVerb = sim.model ? (state.lang === "en" ? sim.model.doneVerbEn : sim.model.doneVerbZh) : t().thinkingDone;
     sim.thinkLabelEl.textContent = `${doneVerb} ${fmtTime(sim.elapsedSec)}`;
@@ -1287,6 +1375,7 @@
     el.hudTps.textContent = "0 t/s";
 
     state.completedRounds += 1;
+    signal("round", null, { completed: sim.elapsedSec >= sim.targetSec });
     const unlocked = engine.stages(state);
     if (unlocked > state.unlockStage) showToast(labels().updated);
     state.unlockStage = unlocked;

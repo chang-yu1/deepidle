@@ -1,0 +1,78 @@
+#echo-walker, #walk-star, #walk-menu { position:fixed; z-index:28; user-select:none; }
+#echo-walker[hidden],#walk-star[hidden],#walk-menu[hidden],#echo-walker [hidden] {display:none}
+#echo-walker {
+ top:0;left:0;display:block;width:clamp(141px,min(13.5vw,22vh),212px);aspect-ratio:384/524;
+ padding:0;border:0;background:none;border-radius:45%;cursor:grab;touch-action:none;isolation:isolate;
+ -webkit-tap-highlight-color:transparent;will-change:transform;
+}
+#echo-walker .fx-fleck {position:absolute}
+#echo-walker > span {pointer-events:none}
+.walk-flight,.walk-art,.walk-motes {position:absolute;inset:0;display:block;width:100%;height:100%}
+.walk-flight {transform-origin:50% 66%;animation:echoHover 4.2s ease-in-out infinite}
+.walk-art {
+ object-fit:contain;rotate:var(--tilt,0deg);
+ transition:rotate .38s,translate .38s;transform-origin:50% 98%;
+ filter:drop-shadow(0 0 1px #fff) drop-shadow(0 3px 2px #fff7) drop-shadow(0 7px 9px #121b4940);
+}
+html[data-brand="claude"] .walk-flight {filter:url(#pet-claude)}
+html[data-brand="gpt"] .walk-flight {filter:url(#pet-gpt)}
+.walk-aura {
+ position:absolute;inset:4% -9% -4%;border-radius:50%;
+ background:radial-gradient(ellipse closest-side,color-mix(in srgb,var(--sky-b) 50%,transparent),transparent);
+}
+.walk-aura::after {
+ content:"";position:absolute;bottom:1%;left:21%;width:58%;height:7%;border-radius:50%;
+ background:radial-gradient(ellipse,var(--fx-glow),transparent 70%);filter:blur(3px);
+ animation:echoFloor 4.2s ease-in-out infinite;
+}
+.walk-motes i {position:absolute;display:block;left:10%;bottom:20%;width:12px;aspect-ratio:1;
+ background:linear-gradient(135deg,var(--sky-a),var(--sky-b) 50%,#fff);
+ clip-path:polygon(50% 0,61% 38%,100% 50%,61% 62%,50% 100%,39% 62%,0 50%,39% 38%);
+ animation:echoDust 3s ease-in-out infinite;opacity:0;
+}
+.walk-motes i:nth-child(2){left:90%;bottom:36%;animation-delay:-1.4s}
+.walk-motes i:nth-child(3){left:27%;bottom:8%;animation-delay:-.6s;width:8px}
+.walk-motes i:nth-child(4){left:82%;bottom:12%;animation-delay:-2.2s;width:9px}
+.walk-motes i:nth-child(5){left:4%;bottom:58%;animation-delay:-1.8s;width:10px}
+[data-pose="walk"] .walk-motes i{animation:echoTrail 1.15s ease-out infinite;animation-delay:calc(-.17s * var(--order,1))}
+.walk-motes i:nth-child(2){--order:2}
+.walk-motes i:nth-child(3){--order:3}
+.walk-motes i:nth-child(4){--order:4}
+.walk-motes i:nth-child(5){--order:5}
+[data-pose="walk"] .walk-flight {animation:none;scale:var(--face,1) 1}
+[data-pose="lift"] .walk-flight {animation:echoSwing .85s ease-in-out infinite alternate;transform-origin:50% 18%}
+[data-pose="lift"] {cursor:grabbing!important}
+[data-pose="nap"] .walk-flight {animation:echoDoze 3.6s ease-in-out infinite}
+[data-pose="nap"]::after {content:"z Z";position:absolute;right:6%;top:10%;color:var(--accent);font:italic 700 17px Georgia,serif;text-shadow:0 0 4px white;animation:ew-float 2s infinite}
+.delighted .walk-flight {animation:echoWaveHi .7s ease-out}
+.delighted.leaping .walk-flight {animation:echoLeap .8s ease-out}
+.walk-say {z-index:2}
+.walk-say {
+ position:absolute;bottom:94%;translate:-50%;max-width:156px;width:max-content;padding:6px 11px;
+ background:var(--bg-surface-solid);border:1px solid var(--border-strong);color:var(--text-primary);
+ border-radius:15px 15px 15px 4px;box-shadow:var(--shadow-card);font-size:13px;font-weight:650;pointer-events:none
+}
+#walk-menu {
+ display:grid;grid-template-columns:repeat(3,1fr);width:min(280px,96vw);gap:4px;background:var(--bg-surface-solid);
+ padding:7px;border:1px solid var(--border-strong);border-radius:16px;box-shadow:0 8px 26px #12183538;z-index:29
+}
+#walk-menu button,#echo-panel #call-echo {
+ cursor:pointer;padding:9px 3px;border:0;border-radius:10px;background:var(--bg-subtle);font-size:13px;font-weight:600;color:var(--text-primary);
+}
+#walk-menu button:hover,#walk-menu button[aria-pressed=true],#echo-panel #call-echo:hover {background:var(--accent);color:var(--accent-text)}
+#echo-panel #call-echo {display:block;margin:0 14px 14px;width:calc(100% - 28px);color:var(--accent)}
+.echo-aim .view.active {cursor:crosshair}
+#walk-star {pointer-events:none;color:#ffcd4a;translate:-50% -50%;font-size:38px;text-shadow:0 0 4px #ed8b10,0 0 12px #ffe493;animation:ew-tail .6s infinite alternate}
+@keyframes echoHover {50%{transform:translateY(-.6px) rotate(-.55deg) scaleY(1.006)}}
+@keyframes echoFloor {50%{scale:.8;opacity:.6}}
+@keyframes echoGlide {50%{transform:translateY(-2px)}}
+@keyframes echoDoze {0%,100%{transform:rotate(.3deg) translateY(1px)}50%{transform:rotate(-.5deg) translateY(2px)}}
+@keyframes echoSwing {from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
+@keyframes echoWaveHi {40%{transform:rotate(-3deg)}75%{transform:rotate(1deg)}}
+@keyframes echoLeap {40%{transform:translateY(-14px) rotate(-4deg)}80%{transform:translateY(2px) rotate(3deg)}}
+@keyframes echoDust {0%{transform:translateY(10px) scale(.3)}45%{opacity:1}100%{transform:translateY(-34px) rotate(75deg) scale(.5)}}
+@keyframes echoTrail {0%{transform:scale(.2)}40%{opacity:1}100%{transform:translate(calc(-48px * var(--face,1)),14px) rotate(65deg) scale(.6)}}
+@keyframes ew-tail {from{rotate:-14deg}to{rotate:20deg}}
+@keyframes ew-float {to{translate:6px -20px;opacity:0}}
+@media(max-width:650px){#echo-walker{width:116px}}
+@media(prefers-reduced-motion:reduce){#echo-walker *,#echo-walker::after,#walk-star{animation:none!important;transition:none!important}}

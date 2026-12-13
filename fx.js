@@ -2,7 +2,8 @@
 (() => {
   const html = document.documentElement;
   const body = document.body;
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  let reduced = motion.matches;
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 
@@ -188,7 +189,9 @@
 
   /* ---------------- 主循环 ---------------- */
   let last = 0;
+  let loopFrame;
   function loop(t) {
+    if (reduced) return;
     if (!document.hidden) {
       if (t - last > 15) {
         drawParticles(t);
@@ -196,7 +199,7 @@
         last = t;
       }
     }
-    requestAnimationFrame(loop);
+    loopFrame = requestAnimationFrame(loop);
   }
 
   /* ---------------- 3. 指针：聚光 + 卡片倾斜 ---------------- */
@@ -240,9 +243,42 @@
   }
 
   /* ---------------- 5. 按钮涟漪 + 输入流光 ---------------- */
+  function sparks(host, x, y, n) {
+    if (reduced || !host.animate) return;
+    for (let i = 0; i < n; i++) {
+      const fleck = document.createElement("span");
+      const angle = Math.PI * 2 * (i + Math.random() * .4) / n;
+      const length = 23 + Math.random() * 51;
+      fleck.className = "fx-fleck";
+      fleck.style.left = x + "px";
+      fleck.style.top = y + "px";
+      host.appendChild(fleck);
+      const fx = fleck.animate([
+        {transform: "scale(.2)", opacity: 0},
+        {opacity: 1, offset: .16},
+        {transform: `translate(${Math.cos(angle)*length}px,${Math.sin(angle)*length}px) rotate(120deg) scale(1.2)`, opacity: 0}
+      ], {duration: 440 + Math.random()*290, easing:"cubic-bezier(.12,.61,.34,1)"});
+      fx.onfinish = () => fleck.remove();
+    }
+  }
+  document.addEventListener("deepidle:spark", ({detail}) => {
+    const box = detail.element;
+    sparks(box, box.clientWidth*.52, box.clientHeight*.26, 10);
+  });
+  document.addEventListener("click", event => {
+    const btn = event.target.closest("button");
+    if (!btn || reduced || btn.disabled || !btn.animate || !btn.isConnected) return;
+    btn.animate([{scale:".945"},{scale:"1.028",offset:.52},{scale:"1"}],
+      {duration:310, easing:"cubic-bezier(.2,.7,.3,1)"});
+    if (btn.matches(".send-btn,.quick-chip,.approval-btn,.mode-chip,.echo-launch,.history-entry")) {
+      const box = btn.getBoundingClientRect();
+      sparks(body, event.detail ? event.clientX : box.left + box.width/2,
+        event.detail ? event.clientY : box.top + box.height/2, btn.matches(".send-btn,.quick-chip") ? 14 : 7);
+    }
+  }, true);
   document.addEventListener("pointerdown", e => {
     const btn = e.target.closest(".send-btn, .approval-btn, .seg-btn, .speed-btn, .new-chat-btn");
-    if (!btn || btn.disabled) return;
+    if (!btn || btn.disabled || reduced) return;
     const r = btn.getBoundingClientRect();
     const size = Math.max(r.width, r.height);
     const s = document.createElement("span");
@@ -489,5 +525,10 @@
   resize();
   addEventListener("resize", resize);
   syncRunning(); syncPct(); syncHalos();
-  if (!reduced) requestAnimationFrame(loop);
+  if (!reduced) loopFrame = requestAnimationFrame(loop);
+  motion.addEventListener("change", e => {
+    reduced = e.matches;
+    cancelAnimationFrame(loopFrame);
+    if (!reduced) loopFrame = requestAnimationFrame(loop);
+  });
 })();
